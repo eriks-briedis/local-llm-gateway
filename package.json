@@ -11,6 +11,8 @@
     "start": "node dist/index.js start",
     "start:bg": "sh -c 'mkdir -p .run && (nohup node dist/index.js start > .run/local-llm-gateway.log 2>&1 & echo $! > .run/local-llm-gateway.pid) && echo Started local-llm-gateway in background: pid $(cat .run/local-llm-gateway.pid), log .run/local-llm-gateway.log'",
     "start:background": "npm run start:bg",
+    "stop": "sh -c 'if [ -f .run/local-llm-gateway.pid ]; then PID=$(cat .run/local-llm-gateway.pid); if kill \"$PID\" 2>/dev/null; then echo Stopped local-llm-gateway: pid $PID; else echo No running process for pid $PID; fi; rm -f .run/local-llm-gateway.pid; else echo No pid file at .run/local-llm-gateway.pid; fi'",
+    "restart": "npm run stop && npm run build && npm run start:bg",
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

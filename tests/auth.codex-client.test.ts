@@ -59,10 +59,90 @@ describe('completeWithStandaloneCodex', () => {
     expect(body.model).toBe('gpt-5-codex');
     expect(body.instructions).toBe('You are concise.');
     expect(body.store).toBe(false);
+    expect(body.stream).toBe(true);
     expect(body.prompt_cache_key).toBe('sess-1');
     expect(body.input).toEqual([
       { role: 'user', content: [{ type: 'input_text', text: 'Say hello' }] },
     ]);
+    expect(init.headers.accept).toBe('text/event-stream');
+  });
+
+  it('aggregates SSE response.completed events', async () => {
+    const sse = [
+      'event: response.output_text.delta',
+      'data: {"type":"response.output_text.delta","delta":"hel"}',
+      '',
+      'event: response.output_text.delta',
+      'data: {"type":"response.output_text.delta","delta":"lo"}',
+      '',
+      'event: response.completed',
+      'data: {"type":"response.completed","response":{"status":"completed","model":"gpt-5-codex","output_text":"hello","usage":{"input_tokens":5,"output_tokens":1,"total_tokens":6}}}',
+      '',
+      '',
+    ].join('\n');
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(sse, { status: 200, headers: { 'content-type': 'text/event-stream' } }),
+    );
+    globalThis.fetch = fetchMock as any;
+
+    const result = await completeWithStandaloneCodex({
+      credentials: { provider: 'openai-codex', base_url: baseUrl, api_key: 'at',
+        source: 'standalone-codex-auth-store', last_refresh: null, auth_mode: 'chatgpt' },
+      model: 'gpt-5-codex',
+      instructions: '',
+      inputText: 'hi',
+    });
+
+    expect(result.text).toBe('hello');
+    expect(result.finishReason).toBe('completed');
+    expect(result.model).toBe('gpt-5-codex');
+    expect(result.usage?.totalTokens).toBe(6);
+  });
+
+  it('falls back to accumulated deltas when response.completed is missing', async () => {
+    const sse = [
+      'event: response.output_text.delta',
+      'data: {"type":"response.output_text.delta","delta":"piece-a"}',
+      '',
+      'event: response.output_text.delta',
+      'data: {"type":"response.output_text.delta","delta":"piece-b"}',
+      '',
+      '',
+    ].join('\n');
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(sse, { status: 200, headers: { 'content-type': 'text/event-stream' } }),
+    ) as any;
+
+    const result = await completeWithStandaloneCodex({
+      credentials: { provider: 'openai-codex', base_url: baseUrl, api_key: 'at',
+        source: 'standalone-codex-auth-store', last_refresh: null, auth_mode: 'chatgpt' },
+      model: 'gpt-5-codex',
+      instructions: '',
+      inputText: 'hi',
+    });
+    expect(result.text).toBe('piece-apiece-b');
+  });
+
+  it('surfaces response.failed events as CodexClientError', async () => {
+    const sse = [
+      'event: response.failed',
+      'data: {"type":"response.failed","response":{"error":{"message":"boom"}}}',
+      '',
+      '',
+    ].join('\n');
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(sse, { status: 200, headers: { 'content-type': 'text/event-stream' } }),
+    ) as any;
+
+    await expect(
+      completeWithStandaloneCodex({
+        credentials: { provider: 'openai-codex', base_url: baseUrl, api_key: 'at',
+          source: 'standalone-codex-auth-store', last_refresh: null, auth_mode: 'chatgpt' },
+        model: 'gpt-5-codex',
+        instructions: '',
+        inputText: 'hi',
+      }),
+    ).rejects.toMatchObject({ name: 'CodexClientError' });
   });
 
   it('omits session-related fields when sessionId is not provided', async () => {

@@ -127,10 +127,11 @@ STANDALONE_CODEX_AUTH_FILE=~/.local-llm-gateway/codex-auth.json \
 npm run dev
 ```
 
-The provider resolves/refreshes credentials per request, sends non-streaming
-Responses API calls, maps gateway `responseFormat: 'json'` to JSON-object mode,
-and passes `extraBody` through for provider-specific Responses options. It never
-reads or writes `~/.codex/auth.json`.
+The provider resolves/refreshes credentials per request, calls the Responses
+API with `stream: true` (required by the ChatGPT Codex backend), aggregates the
+SSE events internally, maps gateway `responseFormat: 'json'` to JSON-object
+mode, and passes `extraBody` through for provider-specific Responses options.
+It never reads or writes `~/.codex/auth.json`.
 
 ## Security constraints
 
@@ -149,7 +150,8 @@ reads or writes `~/.codex/auth.json`.
 
 - It does not write to `~/.codex/auth.json`.
 - It does not read or modify any other tool's auth file.
-- It does not implement streaming responses (the gateway and the optional
-  direct client are non-streaming).
+- It does not stream tokens back to gateway clients. The Responses API call
+  itself uses SSE (required by the ChatGPT Codex backend) but events are
+  aggregated server-side and returned as a single completion.
 - It does not embed secrets — the OAuth client_id, redirect URI, base URL, and
   token URL are public defaults that any caller may override.
