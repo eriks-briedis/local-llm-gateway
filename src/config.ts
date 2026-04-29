@@ -32,6 +32,7 @@ const ConfigSchema = z.object({
   mockMaxConcurrency: z.number().int().positive().default(100),
   openaiCompatibleMaxConcurrency: z.number().int().positive().default(10),
   cliSubprocessMaxConcurrency: z.number().int().positive().default(2),
+  standaloneCodexMaxConcurrency: z.number().int().positive().default(1),
 
   requestTimeoutMs: z.number().int().positive().default(300000),
   maxBodySize: z.string().default('4mb'),
@@ -50,6 +51,14 @@ const ConfigSchema = z.object({
   cliCommand: z.string().optional(),
   cliArgs: z.array(z.string()).default([]),
   cliWorkdir: z.string().optional(),
+
+  standaloneCodexHome: z.string().optional(),
+  standaloneCodexAuthFile: z.string().optional(),
+  standaloneCodexBaseUrl: z.string().optional(),
+  standaloneCodexTokenUrl: z.string().optional(),
+  standaloneCodexClientId: z.string().optional(),
+  standaloneCodexRefreshIfExpiring: z.boolean().default(true),
+  standaloneCodexRefreshSkewSeconds: z.number().int().nonnegative().optional(),
 });
 
 export type AppConfig = z.infer<typeof ConfigSchema>;
@@ -68,6 +77,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     mockMaxConcurrency: intFromEnv(env, 'MOCK_MAX_CONCURRENCY', 100),
     openaiCompatibleMaxConcurrency: intFromEnv(env, 'OPENAI_COMPATIBLE_MAX_CONCURRENCY', 10),
     cliSubprocessMaxConcurrency: intFromEnv(env, 'CLI_SUBPROCESS_MAX_CONCURRENCY', 2),
+    standaloneCodexMaxConcurrency: intFromEnv(env, 'STANDALONE_CODEX_MAX_CONCURRENCY', 1),
 
     requestTimeoutMs: intFromEnv(env, 'REQUEST_TIMEOUT_MS', 300000),
     maxBodySize: env.MAX_BODY_SIZE || '4mb',
@@ -86,6 +96,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     cliCommand: env.CLI_COMMAND || undefined,
     cliArgs: env.CLI_ARGS ? env.CLI_ARGS.split(',').map(s => s.trim()).filter(Boolean) : [],
     cliWorkdir: env.CLI_WORKDIR || undefined,
+
+    standaloneCodexHome: env.STANDALONE_CODEX_HOME || undefined,
+    standaloneCodexAuthFile: env.STANDALONE_CODEX_AUTH_FILE || undefined,
+    standaloneCodexBaseUrl: env.STANDALONE_CODEX_BASE_URL || undefined,
+    standaloneCodexTokenUrl: env.STANDALONE_CODEX_TOKEN_URL || undefined,
+    standaloneCodexClientId: env.STANDALONE_CODEX_CLIENT_ID || undefined,
+    standaloneCodexRefreshIfExpiring: boolFromEnv(env, 'STANDALONE_CODEX_REFRESH_IF_EXPIRING', true),
+    standaloneCodexRefreshSkewSeconds: env.STANDALONE_CODEX_REFRESH_SKEW_SECONDS
+      ? intFromEnv(env, 'STANDALONE_CODEX_REFRESH_SKEW_SECONDS', 0)
+      : undefined,
   });
 
   if (config.host !== '127.0.0.1' && config.host !== 'localhost' && !config.allowRemoteBind) {

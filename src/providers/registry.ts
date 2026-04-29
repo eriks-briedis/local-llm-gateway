@@ -4,6 +4,7 @@ import type { Provider } from './Provider.js';
 import { createMockProvider } from './mock.js';
 import { createOpenAICompatibleProvider } from './openai-compatible.js';
 import { createCliSubprocessProvider } from './cli-subprocess.js';
+import { createStandaloneCodexProvider } from './standalone-codex.js';
 
 export function createProviders(config: AppConfig): Map<string, Provider> {
   const providers = new Map<string, Provider>();
@@ -20,6 +21,16 @@ export function createProviders(config: AppConfig): Map<string, Provider> {
     workdir: config.cliWorkdir,
     maxConcurrency: config.cliSubprocessMaxConcurrency,
     maxOutputChars: config.maxOutputChars,
+  }));
+  providers.set('standalone-codex', createStandaloneCodexProvider({
+    home: config.standaloneCodexHome,
+    authFile: config.standaloneCodexAuthFile,
+    baseUrl: config.standaloneCodexBaseUrl,
+    tokenUrl: config.standaloneCodexTokenUrl,
+    clientId: config.standaloneCodexClientId,
+    maxConcurrency: config.standaloneCodexMaxConcurrency,
+    refreshIfExpiring: config.standaloneCodexRefreshIfExpiring,
+    refreshSkewSeconds: config.standaloneCodexRefreshSkewSeconds,
   }));
   return providers;
 }

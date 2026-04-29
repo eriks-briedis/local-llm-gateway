@@ -23,4 +23,22 @@ describe('loadConfig', () => {
     expect(cfg.host).toBe('0.0.0.0');
     expect(cfg.authToken).toBe('test-token');
   });
+
+  it('parses standalone Codex provider configuration', () => {
+    const cfg = loadConfig({
+      PROVIDER: 'standalone-codex',
+      STANDALONE_CODEX_AUTH_FILE: '/tmp/local-gateway-codex-auth.json',
+      STANDALONE_CODEX_BASE_URL: 'https://codex.example.test/api',
+      STANDALONE_CODEX_MAX_CONCURRENCY: '3',
+      STANDALONE_CODEX_REFRESH_IF_EXPIRING: '0',
+      STANDALONE_CODEX_REFRESH_SKEW_SECONDS: '120',
+    });
+
+    expect(cfg.provider).toBe('standalone-codex');
+    expect(cfg.standaloneCodexAuthFile).toBe('/tmp/local-gateway-codex-auth.json');
+    expect(cfg.standaloneCodexBaseUrl).toBe('https://codex.example.test/api');
+    expect(cfg.standaloneCodexMaxConcurrency).toBe(3);
+    expect(cfg.standaloneCodexRefreshIfExpiring).toBe(false);
+    expect(cfg.standaloneCodexRefreshSkewSeconds).toBe(120);
+  });
 });

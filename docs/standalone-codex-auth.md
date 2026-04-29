@@ -91,6 +91,31 @@ Most apps should keep using the gateway's `/complete` route. The direct client
 is provided for cases where an app already has resolved credentials and wants
 to issue a Responses request without a server hop.
 
+## Gateway provider
+
+The gateway exposes this module through the `standalone-codex` provider. Once an
+app-owned auth file exists, start the server with:
+
+```bash
+PROVIDER=standalone-codex \
+STANDALONE_CODEX_HOME=~/.local-llm-gateway \
+DEFAULT_MODEL=gpt-5.1-codex-max \
+npm run dev
+```
+
+or point directly at a specific app-owned auth file:
+
+```bash
+PROVIDER=standalone-codex \
+STANDALONE_CODEX_AUTH_FILE=~/.local-llm-gateway/codex-auth.json \
+npm run dev
+```
+
+The provider resolves/refreshes credentials per request, sends non-streaming
+Responses API calls, maps gateway `responseFormat: 'json'` to JSON-object mode,
+and passes `extraBody` through for provider-specific Responses options. It never
+reads or writes `~/.codex/auth.json`.
+
 ## Security constraints
 
 - The auth file is created with `0600` permissions and rewritten via a

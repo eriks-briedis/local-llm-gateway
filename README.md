@@ -9,7 +9,7 @@ output handling.
 
 - Local-only HTTP gateway (`127.0.0.1` by default).
 - One stable contract: `POST /complete`.
-- Pluggable providers: `mock`, `openai-compatible`, `cli-subprocess`.
+- Pluggable providers: `mock`, `openai-compatible`, `cli-subprocess`, `standalone-codex`.
 - Per-provider concurrency caps + global queue + request timeouts.
 - Deterministic mock provider for tests that do not spend tokens.
 
@@ -18,7 +18,8 @@ output handling.
 - Not branded around any single provider (Codex, ChatGPT, Claude, Hermes, etc.).
 - Not a streaming API yet (`POST /stream` is deferred).
 - Not a multi-tenant SaaS — there is one optional bearer token.
-- Does not call undocumented vendor backends.
+- Does not call provider-specific/vendor backends unless you explicitly select a
+  provider that does so (for example `standalone-codex`).
 
 ## Quick start
 
@@ -135,6 +136,35 @@ OPENAI_ORG_ID=...
 OPENAI_COMPATIBLE_MAX_CONCURRENCY=10
 ```
 
+### `standalone-codex`
+
+Routes to Codex using this gateway's app-owned standalone Codex auth file. This
+provider uses `src/auth/codex-auth.ts` for token loading/refresh and does not
+read or write `~/.codex/auth.json` or any Hermes auth file.
+
+```bash
+PROVIDER=standalone-codex
+DEFAULT_MODEL=gpt-5.1-codex-max
+STANDALONE_CODEX_AUTH_FILE=~/.local-llm-gateway/codex-auth.json  # optional explicit path
+STANDALONE_CODEX_HOME=~/.local-llm-gateway                       # used if auth file is omitted
+STANDALONE_CODEX_MAX_CONCURRENCY=1
+STANDALONE_CODEX_REFRESH_IF_EXPIRING=1
+STANDALONE_CODEX_REFRESH_SKEW_SECONDS=300
+```
+
+Optional overrides for non-default endpoints/testing:
+
+```bash
+STANDALONE_CODEX_BASE_URL=https://chatgpt.com/backend-api/codex
+STANDALONE_CODEX_TOKEN_URL=...
+STANDALONE_CODEX_CLIENT_ID=...
+```
+
+`responseFormat: 'json'` maps to the Codex Responses JSON-object format;
+`maxTokens` / `maxCompletionTokens` map to `max_output_tokens`, and `extraBody`
+is merged into the Responses request body for provider-specific options such as
+reasoning settings.
+
 ### `cli-subprocess`
 
 Spawns a fresh subprocess per request and pipes the request as JSON on stdin.
@@ -199,7 +229,8 @@ See `examples/g2-scraper.env.example` for a copy-paste env file.
 - **`UNAUTHORIZED`** — `AUTH_TOKEN` is set but the client did not send a matching
   `Authorization: Bearer <token>` header.
 - **`PROVIDER_UNAVAILABLE`** — Provider missing required config: `OPENAI_API_KEY`
-  for `openai-compatible`, or `CLI_COMMAND` for `cli-subprocess`.
+  for `openai-compatible`, `CLI_COMMAND` for `cli-subprocess`, or standalone
+  Codex auth credentials for `standalone-codex`.
 - **`QUEUE_FULL`** — Too many in-flight requests; raise `GLOBAL_MAX_QUEUE_SIZE`
   or scale down callers.
 - **`REQUEST_TIMEOUT`** — The provider call exceeded `REQUEST_TIMEOUT_MS` (or
