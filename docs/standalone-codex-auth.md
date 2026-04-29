@@ -29,6 +29,14 @@ const paths = resolveCodexAuthPaths({
 
 ## Logging in (device-code flow)
 
+From the repository, use the npm script:
+
+```bash
+STANDALONE_CODEX_HOME=~/.local-llm-gateway npm run auth:codex
+```
+
+Or call the module directly from another app:
+
 ```ts
 import { loginStandaloneCodex } from 'local-llm-gateway/auth/codex-auth.js';
 
@@ -61,6 +69,14 @@ file lock so concurrent processes don't race on the rotated refresh token.
 Pass `forceRefresh: true` to refresh unconditionally.
 
 ## Status check
+
+From the repository:
+
+```bash
+STANDALONE_CODEX_HOME=~/.local-llm-gateway npm run auth:codex:status
+```
+
+Or from code:
 
 ```ts
 import { getStandaloneCodexAuthStatus } from 'local-llm-gateway/auth/codex-auth.js';

@@ -216,7 +216,7 @@ export const DEFAULT_CODEX_BASE_URL = 'https://chatgpt.com/backend-api/codex';
 export const DEFAULT_CODEX_AUTH_ISSUER = 'https://auth.openai.com';
 export const DEFAULT_CODEX_OAUTH_TOKEN_URL = `${DEFAULT_CODEX_AUTH_ISSUER}/oauth/token`;
 export const DEFAULT_CODEX_OAUTH_CLIENT_ID = 'app_EMoamEEZ73f0CkXaXp7hrann';
-export const DEFAULT_CODEX_OAUTH_REDIRECT_URI = 'http://localhost/auth/callback';
+export const DEFAULT_CODEX_OAUTH_REDIRECT_URI = `${DEFAULT_CODEX_AUTH_ISSUER}/deviceauth/callback`;
 
 export type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body?: string; signal?: AbortSignal }) => Promise<Response>;
 export type PrintFn = (message: string) => void;
@@ -224,6 +224,7 @@ export type SleepFn = (ms: number) => Promise<void>;
 
 export type CodexDeviceCodeLoginOptions = {
   baseUrl?: string;
+  authIssuer?: string;
   tokenUrl?: string;
   clientId?: string;
   redirectUri?: string;
@@ -267,6 +268,7 @@ export async function codexDeviceCodeLogin(
   options: CodexDeviceCodeLoginOptions = {},
 ): Promise<CodexDeviceCodeLoginResult> {
   const baseUrl = (options.baseUrl ?? DEFAULT_CODEX_BASE_URL).replace(/\/$/, '');
+  const authIssuer = (options.authIssuer ?? DEFAULT_CODEX_AUTH_ISSUER).replace(/\/$/, '');
   const tokenUrl = options.tokenUrl ?? DEFAULT_CODEX_OAUTH_TOKEN_URL;
   const clientId = options.clientId ?? DEFAULT_CODEX_OAUTH_CLIENT_ID;
   const redirectUri = options.redirectUri ?? DEFAULT_CODEX_OAUTH_REDIRECT_URI;
@@ -281,7 +283,7 @@ export async function codexDeviceCodeLogin(
     });
   }
 
-  const userCodeRes = await fetchFn(`${baseUrl}/api/accounts/deviceauth/usercode`, {
+  const userCodeRes = await fetchFn(`${authIssuer}/api/accounts/deviceauth/usercode`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ client_id: clientId }),
@@ -292,7 +294,7 @@ export async function codexDeviceCodeLogin(
   const deviceAuthId = String(userCodePayload.device_auth_id ?? '');
   const intervalSeconds = Math.max(1, Number(userCodePayload.interval ?? 5));
   const verificationUri = String(
-    userCodePayload.verification_uri_complete ?? userCodePayload.verification_uri ?? '',
+    userCodePayload.verification_uri_complete ?? userCodePayload.verification_uri ?? `${authIssuer}/codex/device`,
   );
 
   if (!userCode || !deviceAuthId) {
@@ -319,13 +321,13 @@ export async function codexDeviceCodeLogin(
     }
     await sleepFn(intervalSeconds * 1000);
 
-    const pollRes = await fetchFn(`${baseUrl}/api/accounts/deviceauth/token`, {
+    const pollRes = await fetchFn(`${authIssuer}/api/accounts/deviceauth/token`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ device_auth_id: deviceAuthId, client_id: clientId }),
+      body: JSON.stringify({ device_auth_id: deviceAuthId, user_code: userCode }),
     });
 
-    if (pollRes.status === 202) {
+    if (pollRes.status === 202 || pollRes.status === 403 || pollRes.status === 404) {
       continue;
     }
     const pollPayload = await readJsonOrThrow(pollRes, 'device-code poll');
@@ -553,6 +555,7 @@ export async function resolveStandaloneCodexCredentials(
 export type LoginStandaloneCodexOptions = {
   paths: CodexAuthPaths;
   baseUrl?: string;
+  authIssuer?: string;
   tokenUrl?: string;
   clientId?: string;
   redirectUri?: string;
@@ -569,6 +572,7 @@ export async function loginStandaloneCodex(
 ): Promise<StandaloneCodexCredentials> {
   const result = await codexDeviceCodeLogin({
     baseUrl: options.baseUrl,
+    authIssuer: options.authIssuer,
     tokenUrl: options.tokenUrl,
     clientId: options.clientId,
     redirectUri: options.redirectUri,

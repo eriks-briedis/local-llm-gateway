@@ -147,8 +147,7 @@ read or write `~/.codex/auth.json` or any Hermes auth file.
 Run a one-time device-code login to create the gateway-owned auth file:
 
 ```bash
-STANDALONE_CODEX_HOME=~/.local-llm-gateway \
-npx tsx -e "import { loginStandaloneCodex, resolveCodexAuthPaths } from './src/auth/codex-auth.ts'; (async () => { const paths = resolveCodexAuthPaths({ appName: 'local-llm-gateway', homeEnvVar: 'STANDALONE_CODEX_HOME', authFile: process.env.STANDALONE_CODEX_AUTH_FILE }); await loginStandaloneCodex({ paths, printFn: console.log }); console.log('Saved standalone Codex auth to ' + paths.authFile); })();"
+STANDALONE_CODEX_HOME=~/.local-llm-gateway npm run auth:codex
 ```
 
 The command prints a browser verification URL and user code. After approving in
@@ -160,8 +159,7 @@ explicit app-owned file path instead of `STANDALONE_CODEX_HOME`.
 Check whether auth is configured without printing secrets:
 
 ```bash
-STANDALONE_CODEX_HOME=~/.local-llm-gateway \
-npx tsx -e "import { getStandaloneCodexAuthStatus, resolveCodexAuthPaths } from './src/auth/codex-auth.ts'; (async () => { const paths = resolveCodexAuthPaths({ appName: 'local-llm-gateway', homeEnvVar: 'STANDALONE_CODEX_HOME', authFile: process.env.STANDALONE_CODEX_AUTH_FILE }); console.log(await getStandaloneCodexAuthStatus(paths)); })();"
+STANDALONE_CODEX_HOME=~/.local-llm-gateway npm run auth:codex:status
 ```
 
 #### Run the gateway with standalone Codex
@@ -266,6 +264,8 @@ See `examples/g2-scraper.env.example` for a copy-paste env file.
 
 ```bash
 npm run dev           # tsx start
+npm run auth:codex    # one-time standalone Codex device-code login
+npm run auth:codex:status # inspect standalone Codex auth state without printing secrets
 npm run build         # compile to dist/
 npm run start         # node dist/index.js start
 npm run typecheck     # tsc --noEmit

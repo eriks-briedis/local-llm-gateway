@@ -8,6 +8,7 @@ import {
   CodexAuthError,
   CodexStandaloneAuthStore,
   codexAccessTokenIsExpiring,
+  DEFAULT_CODEX_AUTH_ISSUER,
   codexDeviceCodeLogin,
   getStandaloneCodexAuthStatus,
   loginStandaloneCodex,
@@ -228,6 +229,13 @@ describe('codexDeviceCodeLogin', () => {
     expect(urls.filter((u) => u.endsWith('/api/accounts/deviceauth/usercode')).length).toBe(1);
     expect(urls.filter((u) => u.endsWith('/api/accounts/deviceauth/token')).length).toBe(2);
     expect(urls.filter((u) => u.endsWith('/oauth/token')).length).toBe(1);
+    expect(calls[0].url).toBe(`${DEFAULT_CODEX_AUTH_ISSUER}/api/accounts/deviceauth/usercode`);
+    expect(calls.find((c) => c.url.endsWith('/api/accounts/deviceauth/token'))?.body).toEqual({
+      device_auth_id: 'dev-id-1',
+      user_code: 'ABCD-1234',
+    });
+    expect(calls.find((c) => c.url.endsWith('/oauth/token'))?.body.redirect_uri)
+      .toBe(`${DEFAULT_CODEX_AUTH_ISSUER}/deviceauth/callback`);
 
     expect(printed.some((m) => m.includes('ABCD-1234'))).toBe(true);
     expect(printed.some((m) => /at|rt/.test(m) && m.includes('access_token'))).toBe(false);

@@ -13,6 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "auth:codex": "tsx src/index.ts auth:codex",
+    "auth:codex:status": "tsx src/index.ts auth:codex:status",
     "smoke:mock": "tsx src/index.ts complete --provider mock --prompt \"Say hello\""
   },
   "dependencies": {
