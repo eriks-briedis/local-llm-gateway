@@ -142,14 +142,39 @@ Routes to Codex using this gateway's app-owned standalone Codex auth file. This
 provider uses `src/auth/codex-auth.ts` for token loading/refresh and does not
 read or write `~/.codex/auth.json` or any Hermes auth file.
 
+#### Authenticate
+
+Run a one-time device-code login to create the gateway-owned auth file:
+
+```bash
+STANDALONE_CODEX_HOME=~/.local-llm-gateway \
+npx tsx -e "import { loginStandaloneCodex, resolveCodexAuthPaths } from './src/auth/codex-auth.ts'; (async () => { const paths = resolveCodexAuthPaths({ appName: 'local-llm-gateway', homeEnvVar: 'STANDALONE_CODEX_HOME', authFile: process.env.STANDALONE_CODEX_AUTH_FILE }); await loginStandaloneCodex({ paths, printFn: console.log }); console.log('Saved standalone Codex auth to ' + paths.authFile); })();"
+```
+
+The command prints a browser verification URL and user code. After approving in
+the browser, credentials are saved to
+`~/.local-llm-gateway/codex-auth.json` with `0600` permissions. Use
+`STANDALONE_CODEX_AUTH_FILE=/absolute/path/codex-auth.json` if you want an
+explicit app-owned file path instead of `STANDALONE_CODEX_HOME`.
+
+Check whether auth is configured without printing secrets:
+
+```bash
+STANDALONE_CODEX_HOME=~/.local-llm-gateway \
+npx tsx -e "import { getStandaloneCodexAuthStatus, resolveCodexAuthPaths } from './src/auth/codex-auth.ts'; (async () => { const paths = resolveCodexAuthPaths({ appName: 'local-llm-gateway', homeEnvVar: 'STANDALONE_CODEX_HOME', authFile: process.env.STANDALONE_CODEX_AUTH_FILE }); console.log(await getStandaloneCodexAuthStatus(paths)); })();"
+```
+
+#### Run the gateway with standalone Codex
+
 ```bash
 PROVIDER=standalone-codex
 DEFAULT_MODEL=gpt-5.1-codex-max
-STANDALONE_CODEX_AUTH_FILE=~/.local-llm-gateway/codex-auth.json  # optional explicit path
-STANDALONE_CODEX_HOME=~/.local-llm-gateway                       # used if auth file is omitted
+STANDALONE_CODEX_HOME=~/.local-llm-gateway
+# or: STANDALONE_CODEX_AUTH_FILE=/absolute/path/codex-auth.json
 STANDALONE_CODEX_MAX_CONCURRENCY=1
 STANDALONE_CODEX_REFRESH_IF_EXPIRING=1
 STANDALONE_CODEX_REFRESH_SKEW_SECONDS=300
+npm run dev
 ```
 
 Optional overrides for non-default endpoints/testing:
