@@ -267,7 +267,9 @@ npm run dev           # tsx start
 npm run auth:codex    # one-time standalone Codex device-code login
 npm run auth:codex:status # inspect standalone Codex auth state without printing secrets
 npm run build         # compile to dist/
-npm run start         # node dist/index.js start
+npm run start         # foreground: node dist/index.js start
+npm run start:bg      # background: writes PID/log under .run/
+npm run start:background # alias for npm run start:bg
 npm run typecheck     # tsc --noEmit
 npm test              # vitest run
 npm run smoke:mock    # one-shot mock completion via the CLI

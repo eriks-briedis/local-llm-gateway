@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "tsx src/index.ts start",
     "start": "node dist/index.js start",
+    "start:bg": "sh -c 'mkdir -p .run && (nohup node dist/index.js start > .run/local-llm-gateway.log 2>&1 & echo $! > .run/local-llm-gateway.pid) && echo Started local-llm-gateway in background: pid $(cat .run/local-llm-gateway.pid), log .run/local-llm-gateway.log'",
+    "start:background": "npm run start:bg",
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
